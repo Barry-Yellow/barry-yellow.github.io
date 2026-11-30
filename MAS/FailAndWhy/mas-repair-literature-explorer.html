@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="MAS 轨迹回滚修复与依赖切片 11 篇核心相关文献交互式可视化解析：核心创新、算法流程图、实验设置与后缀处理对比。" />
+  <title>MAS 修复核心文献全景可视化 · Barry's Notes</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --background: #f5f7f8;
+      --card: #ffffff;
+      --foreground: #20323d;
+      --muted-foreground: #5f717d;
+      --border: #dce4e8;
+      --card-border: #e7eef2;
+      --primary: #285e78;
+      --primary-foreground: #ffffff;
+      --chart-1: #285e78;
+      --chart-2: #0f766e;
+      --chart-3: #6d4aff;
+      --chart-4: #b45309;
+      --success: #15803d;
+      --warning: #b45309;
+      --error: #b91c1c;
+      --shadow-sm: 0 1px 2px rgba(32, 50, 61, 0.05);
+    }
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --background: #0f171d;
+      --card: #16212a;
+      --foreground: #e6eef3;
+      --muted-foreground: #96aab8;
+      --border: #263846;
+      --card-border: #1e2d38;
+      --primary: #5ea8cc;
+      --primary-foreground: #0b141a;
+      --chart-1: #5ea8cc;
+      --chart-2: #2dd4bf;
+      --chart-3: #a78bfa;
+      --chart-4: #fbbf24;
+      --success: #4ade80;
+      --warning: #fbbf24;
+      --error: #f87171;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--foreground);
+      font: 14px/1.6 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--primary); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    button { font-family: inherit; }
+
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 20px 22px 42px;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--muted-foreground);
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-links { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+    .theme-btn {
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--foreground);
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .theme-btn:hover { border-color: var(--primary); }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      padding-bottom: 18px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .header-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+    .header h1 {
+      margin: 0;
+      font-size: clamp(20px, 2.4vw, 26px);
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+    }
+    .header-sub {
+      margin: 6px 0 0;
+      font-size: 13px;
+      color: var(--muted-foreground);
+    }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tab-btn {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--foreground);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { border-color: var(--primary); }
+    .tab-active {
+      background: var(--primary) !important;
+      color: var(--primary-foreground) !important;
+      border-color: var(--primary) !important;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .pill-t1 {
+      background: color-mix(in srgb, var(--chart-1) 14%, transparent);
+      color: var(--chart-1);
+      border: 1px solid color-mix(in srgb, var(--chart-1) 34%, transparent);
+    }
+    .pill-t2 {
+      background: color-mix(in srgb, var(--chart-3) 14%, transparent);
+      color: var(--chart-3);
+      border: 1px solid color-mix(in srgb, var(--chart-3) 34%, transparent);
+    }
+    .pill-ok {
+      background: color-mix(in srgb, var(--success) 14%, transparent);
+      color: var(--success);
+      border: 1px solid color-mix(in srgb, var(--success) 34%, transparent);
+    }
+    .pill-warn {
+      background: color-mix(in srgb, var(--warning) 14%, transparent);
+      color: var(--warning);
+      border: 1px solid color-mix(in srgb, var(--warning) 34%, transparent);
+    }
+    .pill-err {
+      background: color-mix(in srgb, var(--error) 14%, transparent);
+      color: var(--error);
+      border: 1px solid color-mix(in srgb, var(--error) 34%, transparent);
+    }
+    .pill-mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      border: 1px solid var(--border);
+      color: var(--muted-foreground);
+      background: var(--background);
+    }
+
+    .hidden { display: none !important; }
+
+    /* Deep dive layout */
+    .deep-grid {
+      display: grid;
+      grid-template-columns: 270px minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .deep-grid { grid-template-columns: 1fr; }
+    }
+
+    .sidebar { display: flex; flex-direction: column; gap: 14px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+    }
+    .side-card { padding: 12px; }
+    .side-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 4px 8px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .side-list { display: flex; flex-direction: column; gap: 6px; }
+    .paper-btn {
+      width: 100%;
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted-foreground);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .paper-btn:hover {
+      border-color: var(--border);
+      background: var(--background);
+    }
+    .paper-btn-active {
+      background: color-mix(in srgb, var(--primary) 12%, var(--card)) !important;
+      border-color: var(--primary) !important;
+      color: var(--foreground) !important;
+    }
+    .paper-btn-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .paper-btn-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--foreground);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .paper-btn-id {
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      color: var(--muted-foreground);
+      flex-shrink: 0;
+    }
+    .paper-btn-venue {
+      font-size: 11px;
+      color: var(--muted-foreground);
+      margin-top: 2px;
+    }
+
+    .detail-stack { display: flex; flex-direction: column; gap: 16px; }
+    .detail-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .detail-badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .detail-title { margin: 0; font-size: 18px; line-height: 1.35; }
+    .detail-tagline { margin: 6px 0 0; font-size: 13px; color: var(--muted-foreground); }
+    .detail-meta-row {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--card-border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .section-title { margin: 0; font-size: 14px; font-weight: 700; }
+    .section-note { font-size: 12px; color: var(--muted-foreground); }
+
+    .svg-scroll { overflow-x: auto; padding-bottom: 4px; }
+    svg text { font-family: inherit; }
+
+    .inv-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .exp-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 760px) {
+      .inv-grid, .exp-grid { grid-template-columns: 1fr; }
+    }
+    .sub-box {
+      border: 1px solid var(--card-border);
+      background: var(--background);
+      border-radius: 9px;
+      padding: 12px 14px;
+    }
+    .inv-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .inv-num {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      flex-shrink: 0;
+      background: color-mix(in srgb, var(--primary) 15%, transparent);
+      color: var(--primary);
+    }
+    .inv-title { margin: 0; font-size: 13px; font-weight: 600; }
+    .sub-text { margin: 0; font-size: 12.5px; color: var(--muted-foreground); line-height: 1.6; }
+    .exp-label { font-size: 12px; font-weight: 700; margin-bottom: 6px; }
+
+    .callout-warn {
+      border-radius: 12px;
+      padding: 14px 18px;
+      background: color-mix(in srgb, var(--warning) 8%, var(--card));
+      border: 1px solid color-mix(in srgb, var(--warning) 36%, var(--border));
+    }
+    .callout-warn-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--warning);
+      margin-bottom: 5px;
+    }
+    .callout-warn p { margin: 0; font-size: 13px; line-height: 1.6; }
+
+    /* Landscape */
+    .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--muted-foreground); }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .dot { width: 10px; height: 10px; border-radius: 999px; display: inline-block; }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin: 18px 0 12px;
+    }
+    .filter-btns { display: flex; gap: 6px; }
+    .flt-btn {
+      padding: 5px 11px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--foreground);
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 960px) { .cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 640px) { .cards-grid { grid-template-columns: 1fr; } }
+
+    .ov-card {
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+    .ov-card:hover { border-color: var(--primary); transform: translateY(-2px); }
+    .ov-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .ov-title { margin: 0 0 4px; font-size: 14px; font-weight: 700; }
+    .ov-desc {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted-foreground);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .ov-foot {
+      margin-top: 12px;
+      padding-top: 8px;
+      border-top: 1px solid var(--card-border);
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--muted-foreground);
+    }
+
+    /* Matrix */
+    .bar-row {
+      display: grid;
+      grid-template-columns: 230px minmax(0, 1fr);
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    @media (max-width: 720px) { .bar-row { grid-template-columns: 1fr; gap: 4px; } }
+    .bar-label { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; }
+    .bar-track { display: flex; gap: 2px; width: 100%; }
+    .bar-seg {
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      padding: 0 6px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .seg-l { border-radius: 5px 0 0 5px; }
+    .seg-r { border-radius: 0 5px 5px 0; }
+    .seg-all { border-radius: 5px; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th {
+      text-align: left;
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--border);
+      color: var(--muted-foreground);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    td {
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--card-border);
+      vertical-align: top;
+      line-height: 1.5;
+    }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover { background: var(--background); }
+
+    .footer {
+      margin-top: 26px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted-foreground);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav class="topbar" aria-label="站点导航">
+      <div class="topbar-links">
+        <a href="/" target="_top">← Barry's Notes</a>
+        <a href="/#/MAS/FailAndWhy/README" target="_top">失败分析目录</a>
+        <a href="/PaperCheatsheets/" target="_top">论文速查表 ↗</a>
+      </div>
+      <button id="theme-toggle" class="theme-btn" onclick="toggleTheme()">切换暗色主题</button>
+    </nav>
+
+    <header class="header">
+      <div>
+        <div class="header-meta">
+          <span class="pill pill-t1">第一梯队 6 篇：MAS 事后修复与回滚</span>
+          <span class="pill pill-t2">第二梯队 5 篇：依赖切片、子图与交接修复</span>
+        </div>
+        <h1>MAS 轨迹回滚修复与依赖切片：11 篇核心竞品可视化解析</h1>
+        <p class="header-sub">覆盖核心创新点、可视化算法流程、实验设置与数据集，以及相对 AG-Repair 的机制边界与局限</p>
+      </div>
+      <div class="tabs" role="tablist">
+        <button id="tab-deep" class="tab-btn" onclick="switchView('deep')">逐篇深度拆解与流程图</button>
+        <button id="tab-landscape" class="tab-btn" onclick="switchView('landscape')">全景机制图谱</button>
+        <button id="tab-matrix" class="tab-btn" onclick="switchView('matrix')">后缀与实验横向对比</button>
+      </div>
+    </header>
+
+    <!-- VIEW 1: DEEP DIVE -->
+    <section id="view-deep" class="deep-grid">
+      <aside class="sidebar">
+        <div class="card side-card">
+          <div class="side-head">
+            <span style="color: var(--chart-1)">第一梯队：直接同任务竞品</span>
+            <span style="color: var(--muted-foreground); font-weight: 400">6 篇</span>
+          </div>
+          <div id="list-t1" class="side-list"></div>
+        </div>
+        <div class="card side-card">
+          <div class="side-head">
+            <span style="color: var(--chart-3)">第二梯队：机制强相邻工作</span>
+            <span style="color: var(--muted-foreground); font-weight: 400">5 篇</span>
+          </div>
+          <div id="list-t2" class="side-list"></div>
+        </div>
+      </aside>
+      <main id="paper-detail" class="detail-stack"></main>
+    </section>
+
+    <!-- VIEW 2: LANDSCAPE -->
+    <section id="view-landscape" class="hidden">
+      <div class="card">
+        <div class="section-head" style="flex-wrap: wrap; gap: 10px;">
+          <div>
+            <h2 class="section-title">研究定位二维图谱：作用对象 vs. 修复粒度与复用能力</h2>
+            <div class="section-note">点击图中任意论文节点可直接跳转至该论文的算法流程与实验详解</div>
+          </div>
+          <div class="legend">
+            <span class="legend-item"><span class="dot" style="background: var(--chart-1)"></span>第一梯队</span>
+            <span class="legend-item"><span class="dot" style="background: var(--chart-3)"></span>第二梯队</span>
+            <span class="legend-item"><span class="dot" style="background: var(--success)"></span>AG-Repair 定位</span>
+          </div>
+        </div>
+        <div id="landscape-svg-wrap" class="svg-scroll"></div>
+      </div>
+
+      <div class="filter-bar">
+        <h3 class="section-title">11 篇论文速览卡片</h3>
+        <div class="filter-btns">
+          <button id="flt-all" class="flt-btn" onclick="filterCards('all')">全部 (11)</button>
+          <button id="flt-t1" class="flt-btn" onclick="filterCards('t1')">第一梯队 (6)</button>
+          <button id="flt-t2" class="flt-btn" onclick="filterCards('t2')">第二梯队 (5)</button>
+        </div>
+      </div>
+      <div id="overview-cards" class="cards-grid"></div>
+    </section>
+
+    <!-- VIEW 3: MATRIX -->
+    <section id="view-matrix" class="hidden" style="display: flex; flex-direction: column; gap: 18px;">
+      <div class="card">
+        <div class="section-head" style="flex-direction: column; align-items: flex-start; gap: 4px;">
+          <h2 class="section-title">回滚与后缀处理机制可视化对比</h2>
+          <div class="section-note">直观对比各方法在错误锚点（Anchor）之后如何处理已生成的后缀轨迹、观测与依赖状态</div>
+        </div>
+        <div id="suffix-bars"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-head">
+          <h2 class="section-title">实验设置、数据集与关键差异总表</h2>
+          <span class="section-note">点击任意行跳转至流程图详情</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>论文</th>
+                <th>梯队</th>
+                <th>框架 / 对象</th>
+                <th>数据集 / 基准</th>
+                <th>核心机制</th>
+                <th>后缀处理 / 局限</th>
+              </tr>
+            </thead>
+            <tbody id="matrix-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>MAS 失败分析与轨迹修复专题 · 交互式文献对比视图</span>
+      <span>支持点击任意论文查看 SVG 算法流程与实验配置</span>
+    </footer>
+  </div>
+
+  <script>
+    const PAPERS = [
+      {
+        id: 'dover',
+        short: 'DoVer',
+        cheatsheet: '/PaperCheatsheets/DoVer/',
+        tier: 't1',
+        venue: 'ICLR 2026',
+        arxiv: '2512.06749',
+        title: 'DoVer: Intervention-Driven Auto Debugging for LLM Multi-Agent Systems',
+        tagline: '从被动日志归因转向主动干预验证：Trial 切分 → 归因假设 → 编辑消息/计划 → 清空后缀重跑',
+        framework: 'Magentic-One (AGDebugger)、AG2 (MathChat)',
+        suffixMode: 'wipe',
+        suffixLabel: '整段后缀清空重跑',
+        coords: { x: 82, y: 24 },
+        innovations: [
+          {
+            title: '干预驱动的主动调试范式（Do-then-Verify）',
+            desc: '指出传统仅看日志的单步归因存在“假设未验证”和“多解不适定”问题，主张将归因假设转化为可执行干预，通过真实重跑验证因果有效性。'
+          },
+          {
+            title: '基于重规划边界的 Trial 切分',
+            desc: '将冗长且带分支的多智能体交互历史按 re-plan 边界切分为多个独立 Trial，把调试目标从整条会话局部化到单个失败 Trial。'
+          },
+          {
+            title: '里程碑进度 + 结果双层评估',
+            desc: '不仅看最终任务是否翻盘成功，还评估干预是否带来阶段性里程碑推进，区分“证实假设”“证伪假设”与“不确定（受限于子智能体能力边界）”。'
+          }
+        ],
+        steps: [
+          { label: '1. Trial 切分', sub: '按重规划边界将长轨迹切为子任务 Trial', kind: 'normal' },
+          { label: '2. 日志摘要与归因', sub: '三阶段 LLM 摘要定位故障步与假设', kind: 'normal' },
+          { label: '3. 干预补丁生成', sub: '修改 Orchestrator 计划或中间消息', kind: 'accent' },
+          { label: '4. 检查点回滚', sub: '丢弃锚点后全部后缀状态与观测', kind: 'warn' },
+          { label: '5. 独立重跑验证', sub: '对每个失败 Trial 独立续跑并判别进度', kind: 'normal' }
+        ],
+        experiments: {
+          datasets: 'WW-GAIA、WW-AB（源自 Who&When 手工构建的 GAIA 与 AssistantBench 失败集）、GAIA-Level-1、GSMPlus。',
+          setup: '覆盖 Magentic-One（基于 AGDebugger 检查点回放）与 AG2（MathChat）两类架构；对比被动日志归因与直接重试基线。',
+          results: '在 GAIA/AssistantBench 失败集上将 18%–28% 的失败 Trial 翻盘为成功（WW 集 Trial 成功率 ~17.6%），在 GSMPlus/AG2 上恢复率最高达 49%；同时验证或证伪了 30%–60% 的归因假设。'
+        },
+        limitation: '三阶段摘要开销高；对每个失败 Trial 独立整段清空后缀重跑，无法抢救后缀或跨 Trial 的干净观测；且官方实现中存在透传参考答案（GT）的评测隐患。'
+      },
+      {
+        id: 'mars',
+        short: 'MARS',
+        cheatsheet: '/PaperCheatsheets/MARS/',
+        tier: 't1',
+        venue: 'arXiv 2026-07',
+        arxiv: '2607.29055',
+        title: 'Autonomous Repair for Multi-Agent Systems via Monte-Carlo Tree Search',
+        tagline: '严格无 GT 条件下的 MCTS 树搜索修复：诊断引导扩展 + L 步局部 Rollout + 分类学进度打分',
+        framework: 'Magentic-One 五角色团队（基于 MAF 实现集中/顺序/去中心/并发 4 种拓扑）',
+        suffixMode: 'wipe',
+        suffixLabel: '回滚点后整段删除（局部 Rollout）',
+        coords: { x: 86, y: 38 },
+        innovations: [
+          {
+            title: '将 MAS 修复形式化为 MCTS 搜索问题',
+            desc: '以系统中间状态检查点为树节点、修复动作为边，借助 UCT 在庞大的修复候选空间中平衡探索与利用，无需人工介入。'
+          },
+          {
+            title: '诊断引导扩展（Diagnosis-Guided Expansion）',
+            desc: '不盲目穷举回滚点与改写，而是先由诊断器定位可疑步骤与错因，再定向生成候选修复分支。'
+          },
+          {
+            title: 'L 步局部 Rollout + 分类学增强打分（严格无 GT）',
+            desc: '为降低 MCTS 完整模拟的巨额 Token 成本，只向前局部展开 L 步，并基于错误分类学由 LLM 对局部轨迹进展打分后反向传播。'
+          },
+          {
+            title: '构建 StateMAS 大规模可重放基准',
+            desc: '完整保存执行过程中的中间状态快照，支持从任意检查点恢复与分叉修改。'
+          }
+        ],
+        steps: [
+          { label: '1. 状态树选择 (UCT)', sub: '从检查点树中选择高价值待修节点', kind: 'normal' },
+          { label: '2. 诊断引导扩展', sub: '定位错因并生成候选消息/提示修复', kind: 'accent' },
+          { label: '3. 后缀截断与 L 步 Rollout', sub: '删掉原后缀，仅局部续跑 L 步省 Token', kind: 'warn' },
+          { label: '4. 分类学 LLM 评估', sub: '无 GT 条件下按失败分类学给进展打分', kind: 'accent' },
+          { label: '5. 价值回传与迭代', sub: '更新树节点价值直至找到可行完整轨迹', kind: 'normal' }
+        ],
+        experiments: {
+          datasets: '自建 StateMAS（1,310 条可重放失败轨迹），源任务来自 GAIA 与 AssistantBench。',
+          setup: '基于 MAF 实现 Magentic-One 五角色团队的 4 种拓扑（集中、顺序、去中心、并发），测试 4 种不同 LLM 骨干；对比现有归因/重试及 SOTA 修复基线。',
+          results: '在 Token 消耗与基线相当的前提下，MARS 在 StateMAS 多种拓扑与模型设置下稳定超越基线，任务修复率提升 3.0% 至 12.1%。'
+        },
+        limitation: '每次 MCTS 回滚扩展仍然一刀切删除回滚点之后的全部后缀，既不抢救原后缀中的干净工具观测，也不跨分支复用已探索出的有效证据。'
+      },
+      {
+        id: 'symtrace',
+        short: 'SymTrace',
+        cheatsheet: '/PaperCheatsheets/SymTrace/',
+        tier: 't1',
+        venue: 'arXiv 2026-08',
+        arxiv: '2608.25920',
+        title: 'Repair or Resample? Rethinking Failure Debugging in LLM Multi-Agent Systems',
+        tagline: '严格冻结锚点前模型与工具返回，拆穿“重采样撞大运”假象，提出症状驱动锚点干预',
+        framework: 'AG2、CrewAI、Magentic-One',
+        suffixMode: 'wipe',
+        suffixLabel: '严格冻前缀，锚点后后缀全丢弃重生成',
+        coords: { x: 76, y: 31 },
+        innovations: [
+          {
+            title: '区分“真因果修复”与“随机重采样撞大运”',
+            desc: '系统实证揭示：无引导整轨重跑的失败复现率仅 67.97%，真实修复率低至 6.90%，说明传统重试大量依赖 LLM 采样随机性而非因果纠错。'
+          },
+          {
+            title: 'SymTrace 受控确定性前缀回放框架',
+            desc: '在干预锚点之前严格冻结所有历史 LLM 输出与外部工具返回值，确保回放可精确复现故障，且只从锚点之后重新生成下游步骤。'
+          },
+          {
+            title: '症状驱动的证据条件化干预',
+            desc: '从人工/日志证据定位可回放锚点，并基于具体失败症状构造有针对性的局部修复指令，显著优于任务级盲目重跑。'
+          }
+        ],
+        steps: [
+          { label: '1. 全量轨迹与工具日志录制', sub: '记录模型回复、工具返回与图依赖位置', kind: 'normal' },
+          { label: '2. 症状定位干预锚点', sub: '依据失败症状与证据锁定可回放锚点', kind: 'accent' },
+          { label: '3. 严格冻结前缀状态', sub: '锚点前所有 LLM/工具返回确定性重放', kind: 'accent' },
+          { label: '4. 证据条件化修改', sub: '在锚点处注入针对症状的修复干预', kind: 'normal' },
+          { label: '5. 下游整段重新生成', sub: '锚点之后原后缀全部丢弃并重新执行', kind: 'warn' }
+        ],
+        experiments: {
+          datasets: '自建 SymFail（536 条人工标注失败轨迹，含图关联位置、错误类别与轨迹证据），源任务为 WebArena-Verified Hard 与 AssistantBench。',
+          setup: '横跨 AG2、CrewAI、Magentic-One 三大主流 MAS 框架；对比无引导重跑（Resample）、任务级重试与症状驱动锚点干预。',
+          results: '揭露无引导重试仅 67.97% 复现率与 6.90% 真实修复率；症状驱动的证据条件化干预在受控回放评测下显著超越任务级基线。'
+        },
+        limitation: '虽然解决了前缀确定性与因果评测严谨性问题，但执行恢复时仍然只保前缀，锚点之后的整个后缀（含有效子目标成果）被一并丢弃重生成。'
+      },
+      {
+        id: 'aria',
+        short: 'ARIA',
+        cheatsheet: '/PaperCheatsheets/ARIA/',
+        tier: 't1',
+        venue: 'arXiv 2026-10',
+        arxiv: '2610.20780',
+        title: 'ARIA: Runtime Inspection and Amendment for Multi-Agent Systems',
+        tagline: '大规模验证修复对训练轻量干预模型，学习“何时拦截 + 如何改写”的框架无关策略',
+        framework: '4 个主流 MAS 框架（含 Magentic-One 等，通过通用轨迹替换接口接入）',
+        suffixMode: 'wipe',
+        suffixLabel: '拦截点保前缀，整段丢弃后缀续跑',
+        coords: { x: 80, y: 46 },
+        innovations: [
+          {
+            title: 'MAS 无关的运行时巡检与修订接口',
+            desc: '抽象出统一的轨迹检查与替换协议，使同一个外部修补策略可跨不同 MAS 编排框架热插拔，避免依赖智能体自身的上下文内自省。'
+          },
+          {
+            title: '3,953 对“执行验证”修复数据集',
+            desc: '从 24k+ 条轨迹中提炼出经过真实续跑验证的修复三元组（错了什么、在哪一轮切入、如何改写续跑），而非仅靠静态标注。'
+          },
+          {
+            title: '轻量模型多阶段后训练与跨框架泛化',
+            desc: '结合结构化监督、偏好优化与执行反馈更新，使 7B 级紧凑模型即可准确决策干预时机与补丁内容，并零样本迁移到未见框架。'
+          }
+        ],
+        steps: [
+          { label: '1. 离线构建验证修复对', sub: '从 24k 轨迹筛选 3,953 对执行验证修复样本', kind: 'normal' },
+          { label: '2. 多阶段训练轻量巡检模型', sub: 'SFT + 偏好调优 + 执行反馈（1.5B–14B）', kind: 'accent' },
+          { label: '3. 运行期轮次巡检门控', sub: '判断当前轮次是否偏离、是否触发拦截', kind: 'accent' },
+          { label: '4. 生成修订补丁替换消息', sub: '在切入点改写当前错误动作或回复', kind: 'normal' },
+          { label: '5. 保前缀丢后缀续跑', sub: '从修订点接续运行，不复用原后缀不连续成果', kind: 'warn' }
+        ],
+        experiments: {
+          datasets: '汇总 6 个多智能体推理/工具/长程基准的 24,000+ 条轨迹，构建 3,953 对执行验证修复对（ARIA Dataset）。',
+          setup: '覆盖 4 种 MAS 框架与 8 种宿主模型（含 Qwen2.5 1.5B–14B 缩放实验）；包含未见框架零样本迁移（如训练时排除 Magentic-One）及多阶段训练消融。',
+          results: '7B 级训练模型在事后与运行时修订任务上显著超越原生运行、事后整轨重跑与试错循环，且在未见框架和不同规模骨干上保持强泛化。'
+        },
+        limitation: '重点解决“训练轻量策略决定何时/如何干预”，但执行恢复阶段依旧采用保前缀、丢后缀续跑模式，未处理事后长轨迹中后缀内不连续干净成果的依赖复用。'
+      },
+      {
+        id: 'doctor',
+        short: 'DoCtOR',
+        cheatsheet: null,
+        tier: 't1',
+        venue: 'EMNLP 2026',
+        arxiv: '2608.28264',
+        title: 'Finding Where the Buck Stops: An Automated Failure Attribution-Based Reflection Framework for Multi-Agent Collaboration',
+        tagline: '先精准归因到“决定性错误智能体与步骤”，再对其做反事实定向 PPO 反思并重跑整轮任务',
+        framework: 'Magentic-One',
+        suffixMode: 'restart',
+        suffixLabel: '更新责任智能体记忆后重跑整轮任务',
+        coords: { x: 70, y: 14 },
+        innovations: [
+          {
+            title: '定向归因避免“全员反思污染”',
+            desc: '指出 Reflexion 等传统方法让所有协作智能体一起反思，会污染原本表现正常的智能体记忆；DoCtOR 只让真正导致失败的“决定性错误智能体”反思。'
+          },
+          {
+            title: '反事实纠错信号构造',
+            desc: '在定位到决定性错误步骤后，通过反事实推理生成该步骤的正确替代行为，为反思提供高信噪比监督。'
+          },
+          {
+            title: 'PPO 增强的定向反思优化',
+            desc: '将归因-纠错闭环与 PPO 强化优化结合，提升责任智能体反思内容的质量与下次执行的纠偏能力。'
+          }
+        ],
+        steps: [
+          { label: '1. 失败轨迹自动归因', sub: '定位决定性错误智能体与决定性错误步骤', kind: 'accent' },
+          { label: '2. 反事实步骤生成', sub: '推断该关键步骤本应采取的正确动作', kind: 'accent' },
+          { label: '3. PPO 增强定向反思', sub: '仅让责任智能体生成反思并更新其记忆', kind: 'normal' },
+          { label: '4. 保护其余协作智能体', sub: '冻结/保留无错智能体的原有记忆与状态', kind: 'normal' },
+          { label: '5. 整轮任务从头重跑', sub: '基于更新后的记忆重新执行整轮任务', kind: 'warn' }
+        ],
+        experiments: {
+          datasets: 'HotpotQA（多跳文本问答）、ChartQAPro（复杂图表/信息图问答）、Mind2Web（真实网页多步操作）。',
+          setup: '基于 Magentic-One 多智能体协作框架；对比 Reflexion、Retroformer、COPPER 等主流反思与多智能体纠错基线。',
+          results: '相比初始多智能体成功率，DoCtOR 在 HotpotQA 上提升 22%，ChartQAPro 上提升 26%，Mind2Web 上提升 27%，显著优于全员反思基线。'
+        },
+        limitation: '本质属于“归因 → 反思改记忆 → 重跑整轮任务”，而非基于检查点的局部增量恢复；重跑开销大，且无法保留首轮执行中的中间状态与工具成果。'
+      },
+      {
+        id: 'gcjr',
+        short: 'GCJR',
+        cheatsheet: '/PaperCheatsheets/GCJR/',
+        tier: 't1',
+        venue: 'arXiv 2026-08',
+        arxiv: '2608.29228',
+        title: 'Localizing Emergent Failures in Agentic AI: Recovering Minimal Repair Families via Counterfactual Replay',
+        tagline: '反向切片 + 图约束并发对剪枝，定位单点/双点最小联合修复集（需已知正确消息 Oracle）',
+        framework: '受控 DAG + 四智能体协作管线',
+        suffixMode: 'oracle',
+        suffixLabel: '依赖干净对照 Oracle 验证归因，不自主生成补丁',
+        coords: { x: 64, y: 54 },
+        innovations: [
+          {
+            title: '最小联合修复族恢复（MRFR）问题定义',
+            desc: '指出多智能体涌现故障往往不是单一节点出错，而是多个智能体的交互消息共同导致，必须同时修复才有效；单点归因会系统性漏检此类联合故障。'
+          },
+          {
+            title: '反向依赖切片（Failure Slicing）',
+            desc: '从失败汇点（failure sink）沿执行 DAG 反向切片，先剔除与最终错误无因果关联的冗余事件。'
+          },
+          {
+            title: '图约束候选剪枝（Graph-Constrained Candidates）',
+            desc: '避免 2^n 组合爆炸：仅构造来自不同智能体、因果不可比（并发 ∥）且在下游汇合点交汇的单点/双点候选集。'
+          }
+        ],
+        steps: [
+          { label: '1. 构建执行 DAG', sub: '将多智能体消息交互建模为有向无环图', kind: 'normal' },
+          { label: '2. 失败汇点反向切片', sub: '剔除与最终失败无关的旁路事件节点', kind: 'accent' },
+          { label: '3. 图约束候选构造', sub: '筛选跨智能体、并发且下游汇合的单/双点集', kind: 'accent' },
+          { label: '4. Oracle 反事实替换', sub: '用配对的已知正确消息替换候选节点', kind: 'warn' },
+          { label: '5. 重放验证最小修复族', sub: '输出包含极小的联合修复集合', kind: 'normal' }
+        ],
+        experiments: {
+          datasets: '合成受控 DAG 基准 + 24 个四智能体真实协作失败案例。',
+          setup: '受控 DAG 与四智能体管线，提供配对的 clean counterfactual 消息作为 Oracle；对比穷举组合搜索与单点归因基线。',
+          results: '在保持极高最小修复族精确匹配率（Exact-Match Accuracy）的同时，相比暴力穷举搜索减少了约 50% 的重放评估开销。'
+        },
+        limitation: '强依赖“已知正确消息 Oracle”与显式 DAG 结构，定位目标是归因诊断验证，而非在真实开放 MAS 中自主生成补丁和增量续跑。'
+      },
+      {
+        id: 'dgrr',
+        short: 'Dependency-Guided Rollback',
+        cheatsheet: '/PaperCheatsheets/DependencyRollbackRepair/',
+        tier: 't2',
+        venue: 'arXiv 2026-08',
+        arxiv: '2608.10502',
+        title: 'From Faulty Memories to Corrected Actions: Dependency-Guided Rollback Repair for Memory-Augmented Agents',
+        tagline: '机制最接近 AG-Repair：类型化记忆-动作溯源图 + 独立可信支撑检查 + 选择性重放',
+        framework: '持久记忆单智能体（非多智能体协作）',
+        suffixMode: 'selective',
+        suffixLabel: '仅重放无独立支撑的受污染节点',
+        coords: { x: 26, y: 82 },
+        innovations: [
+          {
+            title: '类型化记忆-动作溯源图（Typed Memory-to-Action Graph）',
+            desc: '显式记录用户输入、执行步骤与长期记忆条目之间的引用、支撑、更新和生成关系，刻画错误记忆如何持久化污染后续动作。'
+          },
+          {
+            title: '独立可信支撑检查（Independent Support Checking）',
+            desc: '追踪错误记忆的下游污染后代时，检查节点是否还存在其他未受污染的独立可信支撑，从而避免“过度失效（over-invalidation）”。'
+          },
+          {
+            title: '答案相关的选择性重放（Selective Replay）',
+            desc: '停用无独立支撑的失效记忆与状态，仅选择性重执行与目标答案相关的受影响计算，完整保留未受污染的工作成果。'
+          }
+        ],
+        steps: [
+          { label: '1. 输入已确诊错误记忆', sub: '假设故障源条目已在外部诊断明确', kind: 'warn' },
+          { label: '2. 类型化读写溯源图', sub: '基于运行时显式读写日志构建依赖图', kind: 'normal' },
+          { label: '3. 下游污染追踪', sub: '沿依赖边标记所有可达的后代状态与动作', kind: 'accent' },
+          { label: '4. 独立可信支撑检查', sub: '保留仍有干净独立来源支撑的节点', kind: 'accent' },
+          { label: '5. 选择性局部重放', sub: '停用失效记忆，仅重跑受影响关键路径', kind: 'normal' }
+        ],
+        experiments: {
+          datasets: '150 例受控多工具域基准任务 + 50 例改编自 LongMemEval-V2 的长轨迹压力测试集。',
+          setup: '持久记忆单智能体；对比“仅删原始错误记忆（忽略下游污染）”和“清空全记忆/全轨迹重算”两类基线。',
+          results: '在 150 例受控任务上取得 85.3% 恢复率，在 LongMemEval-V2 改编集上取得 68.0% 恢复率，同时大幅减少了相比全轨重算的冗余 LLM 调用。'
+        },
+        limitation: '本质区别：面向单智能体持久记忆，假设输入已是“确诊错误条目”且具备显式运行时读写溯源；未解决多智能体群聊“全历史可见”下的隐式语义依赖拆解、自主求根与动态路由续跑。'
+      },
+      {
+        id: 'atg',
+        short: 'ATG',
+        cheatsheet: '/PaperCheatsheets/ATG/',
+        tier: 't2',
+        venue: 'arXiv 2026-07',
+        arxiv: '2607.01942',
+        title: 'Atomic Task Graph: A Unified Framework for Agentic Planning and Execution',
+        tagline: '运行前递归编译任务为接口保持 DAG，出错时冻结正确节点、定位 LCA 仅重修最小子图',
+        framework: '自研免训练递归图编译单智能体',
+        suffixMode: 'selective',
+        suffixLabel: '冻结已验证子图，仅重生成最小故障子图',
+        coords: { x: 22, y: 74 },
+        innovations: [
+          {
+            title: '接口保持的递归任务图编译',
+            desc: '摒弃 ReAct 线性长文本轨迹，在执行前将高层任务递归分解为原子工具节点构成的显式 DAG，并强制层间输入/输出接口契约，压缩局部上下文、降低幻觉。'
+          },
+          {
+            title: '思维实验预检 + 拓扑并行调度',
+            desc: '执行前先做轻量级“思维实验”验证图结构与工具选择合理性，再按拓扑序并行执行无依赖分支。'
+          },
+          {
+            title: '基于最低公共祖先（LCA）的最小子图修复',
+            desc: '运行出错时追溯故障组件的最近公共历史祖先，冻结所有已验证通过的节点，仅隔离并重生成最小修复子图。'
+          }
+        ],
+        steps: [
+          { label: '1. 递归图编译 (DAG)', sub: '运行前将任务编译为接口契约明确的原子 DAG', kind: 'warn' },
+          { label: '2. 思维实验预检', sub: '轻量仿真审查图逻辑与工具匹配性', kind: 'normal' },
+          { label: '3. 拓扑调度执行', sub: '按依赖拓扑序并行执行独立分支', kind: 'normal' },
+          { label: '4. 故障定位与节点冻结', sub: '追踪 LCA，冻结所有已验证正确的节点', kind: 'accent' },
+          { label: '5. 最小子图重生成', sub: '保持外部接口不变，仅重修受影响局部子图', kind: 'accent' }
+        ],
+        experiments: {
+          datasets: 'ALFWorld（具身家庭交互）、WebShop（网页购物导航）、ScienceWorld（多步科学实验推理）。',
+          setup: '免训练框架，重点测试开源小模型（Mistral-7B、Gemma-7B、Llama-3-8B）并对比传统 ReAct/线性规划基线与闭源大模型（GPT-4 级）表现。',
+          results: '使 7B–8B 开源小模型在免训练条件下大幅超越传统线性代理基线，在多项指标上逼近甚至超越 GPT-4 级闭源模型。'
+        },
+        limitation: '本质区别：要求在运行前就把任务强编译为显式静态 DAG 且面向单智能体；无法直接用于修复 Magentic-One / AG2 已经跑出来的自由多轮群聊失败轨迹。'
+      },
+      {
+        id: 'memorepair',
+        short: 'MemoRepair',
+        cheatsheet: '/PaperCheatsheets/MemoRepair/',
+        tier: 't2',
+        venue: 'arXiv 2026-05',
+        arxiv: '2605.07242',
+        title: 'MEMOREPAIR: Barrier-First Cascade Repair in Agentic Memory',
+        tagline: '面向长期记忆库的屏障优先级联修复：先隔离失效后代，再沿前驱闭包最小割重建发布',
+        framework: '智能体长期持久化记忆库（摘要/缓存/嵌入/技能）',
+        suffixMode: 'selective',
+        suffixLabel: '屏障隔离 + 前驱闭包最小割增量刷新',
+        coords: { x: 16, y: 66 },
+        innovations: [
+          {
+            title: '形式化“级联更新问题（Cascade Update Problem）”',
+            desc: '揭示当源数据被纠正/删除或工具 API 迁移后，由其派生的摘要、缓存和技能成为陈旧支撑，会持续误导后续智能体决策。'
+          },
+          {
+            title: '屏障优先隔离契约（Barrier-First）',
+            desc: '一旦检测到源失效，第一时间对所有受影响的后代记忆加屏障封锁，确保在修复完成前失效记忆暴露率为 0%。'
+          },
+          {
+            title: '基于前驱闭包最小割的增量重建',
+            desc: '结合保留的有效支撑与修好的前驱节点，在更新接口下按最小代价重建受影响后代，通过验证后才重新发布上线。'
+          }
+        ],
+        steps: [
+          { label: '1. 源变更 / 失效触发', sub: '源事实纠错、删除或外部工具 API 变更', kind: 'normal' },
+          { label: '2. 屏障优先隔离', sub: '立刻封锁所有受影响后代记忆防误读', kind: 'accent' },
+          { label: '3. 前驱闭包最小割计算', sub: '确定需刷新的最小派生记忆集合', kind: 'accent' },
+          { label: '4. 增量重建派生记忆', sub: '基于有效支撑与新接口重算摘要/缓存', kind: 'normal' },
+          { label: '5. 验证后重新发布', sub: '通过一致性校验后解除屏障对外可见', kind: 'normal' }
+        ],
+        experiments: {
+          datasets: 'ToolBench（大规模真实 API/工具迁移与缓存失效测试）、MemoryArena（跨会话相互依赖的记忆-智能体-环境闭环基准）。',
+          setup: '针对持久化记忆存储层，对比不修补、简单删除和全量重建（repair-all）等维护策略。',
+          results: '将失效记忆的暴露率压降至 0%，同时相比全量重建（repair-all）大幅降低了修复算子的计算与 LLM 调用开销。'
+        },
+        limitation: '本质区别：修复对象是静态派生记忆条目（摘要、向量、缓存）的离线/后台级联刷新，而非动态多智能体会话轨迹的回滚重执行与续跑。'
+      },
+      {
+        id: 'bridge',
+        short: 'BRIDGE',
+        cheatsheet: '/PaperCheatsheets/BRIDGE/',
+        tier: 't2',
+        venue: 'arXiv 2026-10',
+        arxiv: '2610.17805',
+        title: 'BRIDGE: Verifiable Runtime Control for Broken Handoffs in Multi-Agent Systems',
+        tagline: '聚焦智能体交接缝隙（Broken Handoffs）：黑盒溯源图编译 + 经验门控 + 局部后置条件修补',
+        framework: '多智能体协作工作流（黑盒观测交互轨迹）',
+        suffixMode: 'runtime',
+        suffixLabel: '运行期交接缝隙拦截修补，非事后回滚',
+        coords: { x: 56, y: 68 },
+        innovations: [
+          {
+            title: '直击“断裂交接（Broken Handoffs）”系统性故障',
+            desc: '指出即使单个智能体局部回复看似合理，规划者向执行者/写作者移交任务时遗漏约束、误路由或忽略产物也会导致长程失败。'
+          },
+          {
+            title: 'HandoffProbe 反事实扰动标定管线',
+            desc: '解耦执行依赖并在交接点注入反事实扰动，为运行时干预门控提供经验监督信号。'
+          },
+          {
+            title: '黑盒溯源图编译 + 经验门控与局部后置条件',
+            desc: '无需访问智能体内部私有状态，直接从可观测交互编译溯源图，权衡收益与扰动风险后，仅在满足形式化局部后置条件时执行交接补丁。'
+          }
+        ],
+        steps: [
+          { label: '1. 交互轨迹溯源图编译', sub: '无需私有状态，动态编译可观测依赖图', kind: 'accent' },
+          { label: '2. 交接缺失依赖检测', sub: '识别智能体交接处遗漏或误传的约束信息', kind: 'accent' },
+          { label: '3. 经验门控风险评估', sub: '基于 HandoffProbe 标定权衡修复收益/风险', kind: 'normal' },
+          { label: '4. 局部后置条件校验', sub: '验证候选交接补丁满足形式化局部条件', kind: 'normal' },
+          { label: '5. 运行期实时交接修补', sub: '在线补齐交接信息继续流转（不回滚后缀）', kind: 'warn' }
+        ],
+        experiments: {
+          datasets: 'MAST 诊断集（562 条交接相关失败轨迹）、SILO-BENCH、TeamBench。',
+          setup: '在多智能体协作流上评估单遍诊断准确率与在线控制增益，对比无控制基线与常规提示/重试方法。',
+          results: '在 SILO-BENCH 上绝对成功率提升最高 12.3%，TeamBench 提升 11.1%，边际 Token 开销低至 2.0%；在 562 条 MAST 轨迹上单遍检测达 69.8% F1。'
+        },
+        limitation: '本质区别：属于运行期交接边界（Handoff）的在线信息补全与拦截门控，不处理长轨迹已经失败后的事后回滚与跨 Trial 干净观测抢救。'
+      },
+      {
+        id: 'cavert',
+        short: 'CAVERT',
+        cheatsheet: '/PaperCheatsheets/CAVERT/',
+        tier: 't2',
+        venue: 'arXiv 2026-10',
+        arxiv: '2610.08101',
+        title: 'Beyond Corrected Memory: Execution Consistency in Multi-Agent Systems',
+        tagline: '揭示“记忆/日志正确 ≠ 执行合规”，形式化状态使用、交接与终态一致性的证据条件并做恢复',
+        framework: '共享记忆/日志驱动的多智能体协作系统',
+        suffixMode: 'runtime',
+        suffixLabel: '提交前/日志级执行一致性校验与恢复',
+        coords: { x: 52, y: 60 },
+        innovations: [
+          {
+            title: '提出“执行一致性（Execution Consistency）”新维度',
+            desc: '证明即使共享记忆与日志记录语法和内容均正确，也可能隐藏违规执行（如审批已撤销却仍执行订单），相同日志可对应合规与违规两种轨迹。'
+          },
+          {
+            title: '三类显式结构化证据条件',
+            desc: '围绕消息签收（receipt）、动作依赖（action dependence）与响应有效性（response validity）建立形式化一致性判据。'
+          },
+          {
+            title: 'CAVERT 关系抽取、诊断与受限恢复框架',
+            desc: '从执行日志中抽取受支持的因果与交接关系，应用一致性准则检测违规并在同等门控与执行器预算下实施恢复。'
+          }
+        ],
+        steps: [
+          { label: '1. 共享记忆/日志关系抽取', sub: '提取签收、动作依赖与响应有效证据链', kind: 'accent' },
+          { label: '2. 状态与交接一致性校验', sub: '检查状态使用、信息交接与终态是否一致', kind: 'accent' },
+          { label: '3. 识别隐蔽违规执行', sub: '区分日志表面相同但违反约束的执行路径', kind: 'normal' },
+          { label: '4. 一致性门控拦截', sub: '在提交前或违规点触发受约束恢复流程', kind: 'warn' },
+          { label: '5. 规则/证据引导恢复', sub: '在匹配预算约束下修正不一致状态', kind: 'normal' }
+        ],
+        experiments: {
+          datasets: '横跨 12 组 benchmark-executor 诊断设置与 4 类多智能体交互执行环境（涵盖 MARBLE、CoffeeBench、AppWorld 等多智能体/工具协作评测语境）。',
+          setup: '对比契约提示 LLM（Contract-Prompted LLM）基线与规则引导（Rule-Based / Rule-Guided）基线；并开展证据剥离对照实验。',
+          results: '在全部 12 组诊断设置中均超越契约 LLM 与规则基线，在全部 4 类恢复环境中优于规则引导恢复；剥离结构证据会使 82.4% 的正负样本不可区分，恢复证据后可分离 97.9%。'
+        },
+        limitation: '本质区别：聚焦共享状态与交接的合规性/一致性门控诊断，偏向提交前验证与轻量状态纠偏，不涉及长程失败轨迹的跨 Trial 观测抢救与增量后缀复用。'
+      }
+    ];
+
+    let currentPaperId = 'dover';
+    let currentFilter = 'all';
+
+    function toggleTheme() {
+      const root = document.documentElement;
+      const isDark = root.getAttribute('data-theme') === 'dark';
+      root.setAttribute('data-theme', isDark ? 'light' : 'dark');
+      document.getElementById('theme-toggle').textContent = isDark ? '切换暗色主题' : '切换亮色主题';
+    }
+
+    function switchView(view) {
+      ['deep', 'landscape', 'matrix'].forEach(v => {
+        document.getElementById('view-' + v).classList.toggle('hidden', v !== view);
+        document.getElementById('tab-' + v).classList.toggle('tab-active', v === view);
+      });
+      if (view === 'landscape') renderLandscape();
+      if (view === 'matrix') renderMatrix();
+    }
+
+    function selectPaper(id, jumpToDeep = false) {
+      currentPaperId = id;
+      if (jumpToDeep) switchView('deep');
+      renderSidebar();
+      renderPaperDetail();
+    }
+
+    function renderSidebar() {
+      const t1 = document.getElementById('list-t1');
+      const t2 = document.getElementById('list-t2');
+      t1.innerHTML = '';
+      t2.innerHTML = '';
+      PAPERS.forEach(p => {
+        const btn = document.createElement('button');
+        btn.className = 'paper-btn' + (p.id === currentPaperId ? ' paper-btn-active' : '');
+        btn.onclick = () => selectPaper(p.id);
+        btn.innerHTML = `
+          <div class="paper-btn-top">
+            <span class="paper-btn-name">${p.short}</span>
+            <span class="paper-btn-id">${p.arxiv}</span>
+          </div>
+          <div class="paper-btn-venue">${p.venue}</div>
+        `;
+        (p.tier === 't1' ? t1 : t2).appendChild(btn);
+      });
+    }
+
+    function wrapText(text, maxChars) {
+      const lines = [];
+      let cur = '';
+      for (const ch of text) {
+        cur += ch;
+        if (cur.length >= maxChars) {
+          lines.push(cur);
+          cur = '';
+        }
+      }
+      if (cur) lines.push(cur);
+      return lines.slice(0, 3);
+    }
+
+    function buildFlowSVG(steps) {
+      const count = steps.length;
+      const boxW = 166, boxH = 90, gap = 28, padX = 14, padY = 14;
+      const totalW = padX * 2 + count * boxW + (count - 1) * gap;
+      const totalH = padY * 2 + boxH + 22;
+
+      const colorMap = {
+        normal: { fill: 'var(--card)', stroke: 'var(--border)', badge: 'var(--muted-foreground)' },
+        accent: { fill: 'color-mix(in srgb, var(--primary) 10%, var(--card))', stroke: 'var(--primary)', badge: 'var(--primary)' },
+        warn:   { fill: 'color-mix(in srgb, var(--warning) 11%, var(--card))', stroke: 'var(--warning)', badge: 'var(--warning)' }
+      };
+
+      let svg = `<svg viewBox="0 0 ${totalW} ${totalH}" style="width:100%; min-width:740px; height:auto; display:block;" role="img" aria-label="算法流程图">
+        <defs>
+          <marker id="arrow-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--muted-foreground)" />
+          </marker>
+        </defs>`;
+
+      steps.forEach((st, i) => {
+        const x = padX + i * (boxW + gap);
+        const y = padY;
+        const c = colorMap[st.kind] || colorMap.normal;
+        if (i > 0) {
+          const x1 = x - gap + 3, x2 = x - 4, my = y + boxH / 2;
+          svg += `<line x1="${x1}" y1="${my}" x2="${x2}" y2="${my}" stroke="var(--muted-foreground)" stroke-width="1.6" marker-end="url(#arrow-head)" />`;
+        }
+        svg += `<rect x="${x}" y="${y}" width="${boxW}" height="${boxH}" rx="10" fill="${c.fill}" stroke="${c.stroke}" stroke-width="1.5" />`;
+        svg += `<rect x="${x}" y="${y}" width="${boxW}" height="4" rx="2" fill="${c.badge}" />`;
+        svg += `<text x="${x + 10}" y="${y + 24}" fill="var(--foreground)" font-size="12" font-weight="600">${st.label}</text>`;
+        wrapText(st.sub, 12).forEach((ln, li) => {
+          svg += `<text x="${x + 10}" y="${y + 44 + li * 15}" fill="var(--muted-foreground)" font-size="11">${ln}</text>`;
+        });
+      });
+
+      const ly = totalH - 6;
+      svg += `
+        <circle cx="${padX + 6}" cy="${ly - 3}" r="4" fill="var(--primary)" />
+        <text x="${padX + 15}" y="${ly}" fill="var(--muted-foreground)" font-size="11">核心创新步骤</text>
+        <circle cx="${padX + 110}" cy="${ly - 3}" r="4" fill="var(--warning)" />
+        <text x="${padX + 119}" y="${ly}" fill="var(--muted-foreground)" font-size="11">关键瓶颈 / 前置假设（如整段丢后缀 / 依赖 Oracle / 运行前编译）</text>
+      </svg>`;
+      return svg;
+    }
+
+    function renderPaperDetail() {
+      const p = PAPERS.find(x => x.id === currentPaperId);
+      const container = document.getElementById('paper-detail');
+      const tierBadge = p.tier === 't1'
+        ? `<span class="pill pill-t1">第一梯队 · 直接竞品</span>`
+        : `<span class="pill pill-t2">第二梯队 · 机制相邻</span>`;
+      const suffixClass = p.suffixMode === 'selective' ? 'pill-ok' : (p.suffixMode === 'runtime' ? 'pill-t2' : 'pill-err');
+      const cheatsheetLink = p.cheatsheet
+        ? `<a href="${p.cheatsheet}" target="_top" style="font-weight: 600;">查看本站详细速查表 ↗</a>`
+        : `<a href="https://arxiv.org/abs/${p.arxiv}" target="_blank" rel="noopener" style="font-weight: 600;">查看 arXiv 原文 ↗</a>`;
+
+      container.innerHTML = `
+        <div class="card">
+          <div class="detail-top">
+            <div class="detail-badges">
+              ${tierBadge}
+              <a class="pill pill-mono" href="https://arxiv.org/abs/${p.arxiv}" target="_blank" rel="noopener">arXiv:${p.arxiv}</a>
+              <span class="pill pill-mono">${p.venue}</span>
+            </div>
+            <span class="pill ${suffixClass}">${p.suffixLabel}</span>
+          </div>
+          <h2 class="detail-title">${p.short}：${p.title}</h2>
+          <p class="detail-tagline">${p.tagline}</p>
+          <div class="detail-meta-row">
+            <div><span style="color: var(--muted-foreground)">适用框架 / 对象：</span><strong>${p.framework}</strong></div>
+            <div>${cheatsheetLink}</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-head">
+            <h3 class="section-title">算法流程可视化</h3>
+            <span class="section-note">共 ${p.steps.length} 个核心阶段</span>
+          </div>
+          <div class="svg-scroll">${buildFlowSVG(p.steps)}</div>
+        </div>
+
+        <div class="card">
+          <div class="section-head">
+            <h3 class="section-title">核心创新点</h3>
+          </div>
+          <div class="inv-grid">
+            ${p.innovations.map((inv, idx) => `
+              <div class="sub-box">
+                <div class="inv-head">
+                  <span class="inv-num">${idx + 1}</span>
+                  <h4 class="inv-title">${inv.title}</h4>
+                </div>
+                <p class="sub-text">${inv.desc}</p>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-head">
+            <h3 class="section-title">实验设置、数据集与主要结果</h3>
+          </div>
+          <div class="exp-grid">
+            <div class="sub-box">
+              <div class="exp-label" style="color: var(--chart-2)">数据集与基准</div>
+              <p class="sub-text" style="color: var(--foreground)">${p.experiments.datasets}</p>
+            </div>
+            <div class="sub-box">
+              <div class="exp-label" style="color: var(--chart-4)">实验框架与基线</div>
+              <p class="sub-text" style="color: var(--foreground)">${p.experiments.setup}</p>
+            </div>
+            <div class="sub-box">
+              <div class="exp-label" style="color: var(--success)">核心定量结果</div>
+              <p class="sub-text" style="color: var(--foreground)">${p.experiments.results}</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="callout-warn">
+          <div class="callout-warn-title">相对 AG-Repair 的关键局限 / 本质区别</div>
+          <p>${p.limitation}</p>
+        </div>
+      `;
+    }
+
+    function renderLandscape() {
+      const w = 860, h = 420, padL = 70, padR = 40, padT = 35, padB = 55;
+      const plotW = w - padL - padR, plotH = h - padT - padB;
+      const toX = x => padL + (x / 100) * plotW;
+      const toY = y => padT + ((100 - y) / 100) * plotH;
+
+      let svg = `<svg viewBox="0 0 ${w} ${h}" style="width:100%; min-width:680px; height:auto; display:block;">
+        <rect x="${padL}" y="${padT}" width="${plotW / 2}" height="${plotH / 2}" fill="color-mix(in srgb, var(--chart-3) 5%, transparent)" />
+        <rect x="${padL + plotW / 2}" y="${padT}" width="${plotW / 2}" height="${plotH / 2}" fill="color-mix(in srgb, var(--success) 8%, transparent)" />
+        <rect x="${padL + plotW / 2}" y="${padT + plotH / 2}" width="${plotW / 2}" height="${plotH / 2}" fill="color-mix(in srgb, var(--chart-1) 5%, transparent)" />
+        <line x1="${padL}" y1="${padT + plotH / 2}" x2="${padL + plotW}" y2="${padT + plotH / 2}" stroke="var(--border)" stroke-dasharray="4 4" />
+        <line x1="${padL + plotW / 2}" y1="${padT}" x2="${padL + plotW / 2}" y2="${padT + plotH}" stroke="var(--border)" stroke-dasharray="4 4" />
+        <line x1="${padL}" y1="${padT + plotH}" x2="${padL + plotW}" y2="${padT + plotH}" stroke="var(--muted-foreground)" stroke-width="1.5" />
+        <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="var(--muted-foreground)" stroke-width="1.5" />
+        <text x="${padL + 12}" y="${padT + 20}" fill="var(--muted-foreground)" font-size="11">单智能体 / 记忆库 · 细粒度选择性复用</text>
+        <text x="${padL + plotW - 12}" y="${padT + 20}" text-anchor="end" fill="var(--success)" font-size="11" font-weight="600">多智能体自由轨迹 · 依赖切片与后缀观测抢救（AG-Repair 空白区）</text>
+        <text x="${padL + plotW - 12}" y="${padT + plotH - 12}" text-anchor="end" fill="var(--muted-foreground)" font-size="11">多智能体轨迹回滚 · 后缀一刀切清空重跑</text>
+        <text x="${padL + plotW / 2}" y="${h - 14}" text-anchor="middle" fill="var(--foreground)" font-size="12" font-weight="600">作用对象复杂度：单智能体/记忆库  →  自由交互多智能体（MAS）长轨迹</text>
+        <text x="18" y="${padT + plotH / 2}" text-anchor="middle" fill="var(--foreground)" font-size="12" font-weight="600" transform="rotate(-90, 18, ${padT + plotH / 2})">修复粒度：整段重跑 → 局部复用</text>`;
+
+      const ax = toX(88), ay = toY(88);
+      svg += `
+        <circle cx="${ax}" cy="${ay}" r="18" fill="color-mix(in srgb, var(--success) 20%, transparent)" stroke="var(--success)" stroke-width="2" stroke-dasharray="3 2" />
+        <circle cx="${ax}" cy="${ay}" r="7" fill="var(--success)" />
+        <text x="${ax}" y="${ay + 30}" text-anchor="middle" fill="var(--success)" font-size="12" font-weight="700">AG-Repair (目标定位)</text>`;
+
+      PAPERS.forEach(p => {
+        const px = toX(p.coords.x), py = toY(p.coords.y);
+        const color = p.tier === 't1' ? 'var(--chart-1)' : 'var(--chart-3)';
+        svg += `
+          <g style="cursor:pointer;" onclick="selectPaper('${p.id}', true)">
+            <circle cx="${px}" cy="${py}" r="8" fill="${color}" stroke="var(--card)" stroke-width="2" />
+            <text x="${px}" y="${py - 12}" text-anchor="middle" fill="var(--foreground)" font-size="11" font-weight="600">${p.short}</text>
+          </g>`;
+      });
+      svg += `</svg>`;
+      document.getElementById('landscape-svg-wrap').innerHTML = svg;
+      renderOverviewCards();
+    }
+
+    function filterCards(flt) {
+      currentFilter = flt;
+      ['all', 't1', 't2'].forEach(f => {
+        document.getElementById('flt-' + f).classList.toggle('tab-active', f === flt);
+      });
+      renderOverviewCards();
+    }
+
+    function renderOverviewCards() {
+      const wrap = document.getElementById('overview-cards');
+      const list = PAPERS.filter(p => currentFilter === 'all' || p.tier === currentFilter);
+      wrap.innerHTML = list.map(p => `
+        <div class="card ov-card" onclick="selectPaper('${p.id}', true)">
+          <div class="ov-top">
+            <span class="pill ${p.tier === 't1' ? 'pill-t1' : 'pill-t2'}">${p.tier === 't1' ? '第一梯队' : '第二梯队'}</span>
+            <span class="paper-btn-id">${p.arxiv}</span>
+          </div>
+          <h4 class="ov-title">${p.short}</h4>
+          <p class="ov-desc">${p.tagline}</p>
+          <div class="ov-foot">
+            <span>${p.venue}</span>
+            <span style="color: var(--primary); font-weight: 600;">查看流程图 →</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderMatrix() {
+      const barsWrap = document.getElementById('suffix-bars');
+      const rows = [
+        { name: 'AG-Repair (目标定位)', badge: '目标', mode: 'ag' },
+        ...PAPERS.map(p => ({ name: p.short, badge: p.tier === 't1' ? 'T1' : 'T2', mode: p.suffixMode }))
+      ];
+
+      barsWrap.innerHTML = rows.map(r => {
+        let segs = '';
+        if (r.mode === 'ag') {
+          segs = `
+            <div class="bar-seg seg-l" style="width:36%; background:color-mix(in srgb, var(--chart-2) 26%, transparent);">冻结前缀</div>
+            <div class="bar-seg" style="width:10%; background:var(--primary); color:var(--primary-foreground); font-weight:700;">修</div>
+            <div class="bar-seg" style="width:26%; background:color-mix(in srgb, var(--success) 28%, transparent); font-weight:600;">抢救干净后缀观测</div>
+            <div class="bar-seg seg-r" style="width:28%; background:color-mix(in srgb, var(--primary) 20%, transparent);">受污染局部增量续跑</div>`;
+        } else if (r.mode === 'wipe') {
+          segs = `
+            <div class="bar-seg seg-l" style="width:36%; background:color-mix(in srgb, var(--chart-2) 22%, transparent);">保留前缀</div>
+            <div class="bar-seg" style="width:10%; background:var(--primary); color:var(--primary-foreground); font-weight:700;">改</div>
+            <div class="bar-seg seg-r" style="width:54%; background:color-mix(in srgb, var(--error) 18%, transparent); color:var(--error);">整段后缀清空丢弃，全部重新生成</div>`;
+        } else if (r.mode === 'restart') {
+          segs = `<div class="bar-seg seg-all" style="width:100%; background:color-mix(in srgb, var(--error) 18%, transparent); color:var(--error);">更新责任智能体反思记忆 → 整轮任务从头重跑</div>`;
+        } else if (r.mode === 'oracle') {
+          segs = `
+            <div class="bar-seg seg-l" style="width:45%; background:color-mix(in srgb, var(--chart-4) 22%, transparent);">DAG 反向切片剪枝</div>
+            <div class="bar-seg seg-r" style="width:55%; background:color-mix(in srgb, var(--warning) 20%, transparent); color:var(--warning);">依赖已知正确消息 Oracle 反事实重放验证</div>`;
+        } else if (r.mode === 'selective') {
+          segs = `
+            <div class="bar-seg seg-l" style="width:48%; background:color-mix(in srgb, var(--success) 22%, transparent);">单智能体/记忆库：冻结未污染节点</div>
+            <div class="bar-seg seg-r" style="width:52%; background:color-mix(in srgb, var(--warning) 20%, transparent); color:var(--warning);">仅局部重放（但需显式图/单智能体前提）</div>`;
+        } else {
+          segs = `<div class="bar-seg seg-all" style="width:100%; background:color-mix(in srgb, var(--chart-3) 18%, transparent);">运行期交接缝隙 / 提交前一致性拦截修补（不处理事后长轨迹回滚）</div>`;
+        }
+        const badgeCls = r.mode === 'ag' ? 'pill-ok' : (r.badge === 'T1' ? 'pill-t1' : 'pill-t2');
+        return `
+          <div class="bar-row">
+            <div class="bar-label">
+              <span class="pill ${badgeCls}" style="padding:1px 7px; font-size:11px;">${r.badge}</span>
+              <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${r.name}</span>
+            </div>
+            <div class="bar-track">${segs}</div>
+          </div>`;
+      }).join('');
+
+      document.getElementById('matrix-tbody').innerHTML = PAPERS.map(p => `
+        <tr onclick="selectPaper('${p.id}', true)">
+          <td style="white-space:nowrap;"><strong style="color:var(--primary)">${p.short}</strong><div class="paper-btn-id">${p.arxiv}</div></td>
+          <td style="white-space:nowrap;"><span class="pill ${p.tier === 't1' ? 'pill-t1' : 'pill-t2'}">${p.tier === 't1' ? '第一梯队' : '第二梯队'}</span></td>
+          <td>${p.framework}</td>
+          <td style="color:var(--muted-foreground)">${p.experiments.datasets}</td>
+          <td>${p.tagline}</td>
+          <td style="color:var(--muted-foreground)">${p.suffixLabel}</td>
+        </tr>`).join('');
+    }
+
+    // Hide topbar when embedded inside Docsify iframe
+    if (window.self !== window.top) {
+      document.querySelector('.topbar').style.display = 'none';
+    }
+
+    switchView('deep');
+    renderSidebar();
+    renderPaperDetail();
+    filterCards('all');
+  </script>
+</body>
+</html>
