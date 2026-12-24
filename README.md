@@ -16,6 +16,7 @@ Here are some notes mainly for myself to review. I would be glad if you can lear
 
 ## 👥 智能体与多智能体系统
 
+- [MAS 论文双语 PDF 阅读库（9 篇）](/BilingualPapers/ ':ignore') - AgentAsk、AgenticRepair、AgenTracer、AgentTether、ARIA、BRIDGE、DoVer、MARS、Repair or Resample? 中英原版排版 PDF 站内对照阅读
 - [多智能体系统 (MAS)](MAS/README.md) - 基于 LLM 的多智能体系统：拓扑优化、提示词优化、失败分析、记忆机制
 - [多智能体强化学习 (MARL)](MARL/README.md) - QMIX、MAPPO、CTDE 范式、信用分配、安全 MARL
 - [语言模型 (LM)](LM/README.md) - BERT、Transformer、MoE、Prompt Engineering、RAG、RLHF

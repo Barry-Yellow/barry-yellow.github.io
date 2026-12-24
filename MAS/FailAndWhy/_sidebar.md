@@ -3,4 +3,5 @@
 - [AgentFixer：从失败检测到修复建议](MAS/FailAndWhy/AgentFixer.md)
 - [Claude 的失效处理机制](MAS/FailAndWhy/ClaudeMechanism.md)
 - [MAS 修复核心文献全景可视化](MAS/FailAndWhy/RepairLiterature.md)
+- [9 篇核心论文中英 PDF 双语阅读](/BilingualPapers/ ':ignore')
 - [Back to MAS](MAS/README.md)

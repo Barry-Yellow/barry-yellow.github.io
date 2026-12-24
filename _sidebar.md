@@ -1,4 +1,5 @@
 - [论文速查表（49 篇）](/PaperCheatsheets/ ':ignore')
+- [MAS 论文双语 PDF 阅读（9 篇）](/BilingualPapers/ ':ignore')
 - [个人项目与面试介绍 (Projects)](Projects/README.md)
 - [面试知识库 (Interview)](Interview/README.md)
 - [投研方法论学习 (Investment Research)](InvestmentResearch/README.md)
